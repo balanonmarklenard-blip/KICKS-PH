@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KICKSPH</title>
+<style>
+:root { --bg: #0f172a; --accent: #f59e0b; --card: #1e293b; }
+body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; padding-bottom: 90px; }
+.screen { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; box-sizing: border-box; width: 100%; }
+.hidden { display: none !important; }
+.frame-box { background: var(--card); border-radius: 12px; width: 100%; max-width: 400px; padding: 20px; border: 1px solid #334155; margin-top: 10px; box-sizing: border-box; }
+.product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; max-width: 500px; margin-top: 15px; }
+.card { background: #111827; border-radius: 8px; overflow: hidden; border: 1px solid #374151; cursor: pointer; text-align: center; padding-bottom: 10px; }
+.card img { width: 100%; height: 120px; object-fit: cover; }
+input, textarea, select { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; }
+button { width: 100%; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; margin: 5px 0; }
+.btn-blue { background: #2563eb; color: white; }
+.btn-green { background: #16a34a; color: white; }
+.btn-red { background: #dc2626; color: white; }
+.refresh-btn { background: #475569; color: white; width: auto; padding: 8px 18px; margin-bottom: 15px; border-radius: 20px; font-size: 13px; font-weight: bold; }
+.navbar { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; padding: 12px 0; border-top: 2px solid #334155; z-index: 1000; }
+.nav-item { display: flex; flex-direction: column; align-items: center; cursor: pointer; color: #94a3b8; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+.list-item { background: #1e293b; padding: 12px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid var(--accent); width: 100%; max-width: 400px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; }
+.star-btn { cursor: pointer; font-size: 25px; color: #475569; }
+.star-btn.active { color: var(--accent); }
+.link-text { font-size: 12px; color: #94a3b8; cursor: pointer; margin-top: 5px; text-decoration: underline; }
+.prefix { display:inline-block; width:40px; text-align:center; background:#1e293b; border-radius:6px 0 0 6px; padding:12px 0; margin-right:-4px; color:#94a3b8; }
+.prefix-input { width: calc(100% - 40px); border-radius:0 6px 6px 0; display:inline-block; padding:12px; border:1px solid #475569; background:#0f172a; color:white; box-sizing:border-box; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="screen-auth" class="screen">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<div style="display:flex; align-items:center;">
+<span class="prefix">63+</span>
+<input type="text" id="login-id" class="prefix-input" placeholder="Phone Number">
+</div>
+<input type="password" id="login-pass" placeholder="Password">
+<button class="btn-blue" onclick="handleLogin()">Login</button>
+<div class="link-text" onclick="alert('Contact Admin for reset.')">Forgot Password?</div>
+<button style="background:transparent; border:1px solid #475569; color:white; margin-top:15px;" onclick="nav('screen-reg')">Register</button>
+<hr style="opacity:0.2; margin:15px 0;">
+<button class="btn-red" onclick="nav('screen-admin-auth')">Admin Portal</button>
+</div>
+</div>
+
+<!-- REGISTER -->
+<div id="screen-reg" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<div style="display:flex; align-items:center;">
+<span class="prefix">63+</span>
+<input type="text" id="reg-id" class="prefix-input" placeholder="Phone Number">
+</div>
+<input type="password" id="reg-pass" placeholder="Password">
+<button class="btn-green" onclick="handleRegister()">Complete Registration</button>
+<button onclick="nav('screen-auth')">Back</button>
+</div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="screen-admin-auth" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<input type="password" id="admin-key-input" placeholder="Admin Key">
+<button class="btn-red" onclick="handleAdminLogin()">Login as Admin</button>
+<button onclick="nav('screen-auth')">Back</button>
+</div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="screen-admin-dash" class="screen hidden">
+<button class="refresh-btn" onclick="syncAll(); alert('Admin Data Refreshed!')">Refresh ↻</button>
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<button class="btn-blue" onclick="nav('screen-admin-browse')">Inventory</button>
+<button class="btn-green" onclick="nav('screen-admin-add')">Add Product</button>
+<button class="btn-red" onclick="renderAdminOrders(); nav('screen-admin-receipts')">Order Management</button>
+<button style="background:var(--accent); color:black;" onclick="loadFeedback(); nav('screen-admin-feed')">Manage Reviews</button>
+<button style="background:white; color:black;" onclick="loadUsers(); nav('screen-admin-users')">User Management</button>
+<button style="background:#475569; color:white;" onclick="nav('screen-admin-security')">Security Settings ⚙️</button>
+<button onclick="location.reload()">Logout</button>
+</div>
+</div>
+
+<!-- ADMIN SECURITY -->
+<div id="screen-admin-security" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<h3>Admin Security</h3>
+<input type="password" id="new-admin-key" placeholder="New Admin Key">
+<button class="btn-blue" onclick="changeAdminKey()">Update Key</button>
+<hr style="opacity:0.2; margin:20px 0;">
+<h3 style="color:#dc2626;">Danger Zone</h3>
+<p style="font-size:11px; color:#94a3b8;">Wipes all data: Products, Users, Orders, Reviews.</p>
+<button class="btn-red" onclick="fullSystemReset()">RESET WHOLE SHOP</button>
+<button onclick="nav('screen-admin-dash')">Back</button>
+</div>
+</div>
+
+<!-- ADMIN BROWSE -->
+<div id="screen-admin-browse" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="product-grid" id="admin-product-list"></div>
+<button class="btn-blue" onclick="nav('screen-admin-dash')">Back</button>
+</div>
+
+<!-- ADMIN ADD PRODUCT -->
+<div id="screen-admin-add" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<input type="text" id="new-name" placeholder="Name">
+<input type="number" id="new-price" placeholder="Price">
+<input type="text" id="new-img" placeholder="Image URL">
+<button class="btn-green" onclick="addNewProduct()">Add Shoe</button>
+<button onclick="nav('screen-admin-dash')">Back</button>
+</div>
+</div>
+
+<!-- ADMIN EDIT PRODUCT -->
+<div id="screen-admin-edit" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<img id="edit-img-preview" style="width:100%; border-radius:8px;">
+<input type="text" id="edit-name">
+<input type="number" id="edit-price">
+<button class="btn-green" onclick="saveEdit()">Save Changes</button>
+<button class="btn-red" onclick="deleteProduct()">Delete</button>
+<button onclick="nav('screen-admin-browse')">Back</button>
+</div>
+</div>
+
+<!-- ADMIN RECEIPTS -->
+<div id="screen-admin-receipts" class="screen hidden">
+<h1>KICKSPH</h1>
+<div id="receipt-list" style="width:100%; max-width:400px;"></div>
+<button class="btn-blue" onclick="nav('screen-admin-dash')">Back</button>
+</div>
+
+<!-- ADMIN FEEDBACK -->
+<div id="screen-admin-feed" class="screen hidden">
+<h1>KICKSPH</h1>
+<div id="feedback-list" style="width:100%; max-width:400px;"></div>
+<button class="btn-blue" onclick="nav('screen-admin-dash')">Back</button>
+</div>
+
+<!-- ADMIN USERS -->
+<div id="screen-admin-users" class="screen hidden">
+<h1>KICKSPH</h1>
+<div id="user-list" style="width:100%; max-width:400px;"></div>
+<button class="btn-blue" onclick="nav('screen-admin-dash')">Back</button>
+</div>
+
+<!-- SHOP -->
+<div id="screen-shop" class="screen hidden">
+<button class="refresh-btn" onclick="syncAll(); alert('Shop Updated!')">Refresh ↻</button>
+<h1>KICKSPH</h1>
+<div class="product-grid" id="product-list"></div>
+</div>
+
+<!-- USER VIEW -->
+<div id="screen-user-view" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<img id="view-img" style="width:100%; border-radius:8px;">
+<h2 id="view-name"></h2>
+<h3 id="view-price" style="color:var(--accent);"></h3>
+<p style="font-size:12px;">Payment:</p>
+<select id="pay-method"><option>Cash on Delivery</option><option>GCash</option><option>Maya</option></select>
+<button class="btn-green" onclick="promptOrder()">ORDER NOW</button>
+<button class="btn-blue" onclick="addToCart()">ADD TO CART</button>
+<hr style="opacity:0.1; margin:15px 0;">
+<div id="view-reviews" style="max-height:120px; overflow-y:auto; font-size:13px; margin-bottom:10px;"></div>
+<div id="review-access-area"></div>
+<button onclick="nav('screen-shop')">Back</button>
+</div>
+</div>
+
+<!-- USER FEEDBACK -->
+<div id="screen-user-feedback" class="screen hidden">
+<h1>KICKSPH</h1>
+<div class="frame-box">
+<p>Verified Buyer: <b id="verified-item-name"></b></p>
+<div id="stars">
+<span class="star-btn" onclick="setRate(1)">★</span>
+<span class="star-btn" onclick="setRate(2)">★</span>
+<span class="star-btn" onclick="setRate(3)">★</span>
+<span class="star-btn" onclick="setRate(4)">★</span>
+<span class="star-btn" onclick="setRate(5)">★</span>
+</div>
+<textarea id="comment" placeholder="Your review..."></textarea>
+<button class="btn-green" onclick="submitFeedback()">Submit Review</button>
+<button onclick="nav('screen-user-view')">Cancel</button>
+</div>
+</div>
+
+<!-- CART -->
+<div id="screen-cart" class="screen hidden">
+<h1>KICKSPH</h1>
+<div id="cart-items" style="width:100%; max-width:400px;"></div>
+<div class="frame-box">
+<h3 id="cart-total">Total: ₱0</h3>
+<p style="font-size:12px;">Payment:</p>
+<select id="cart-pay-method"><option>Cash on Delivery</option><option>GCash</option><option>Maya</option></select>
+<button class="btn-green" onclick="promptCheckout()">CHECKOUT ALL</button>
+<button onclick="nav('screen-shop')">Back</button>
+</div>
+</div>
+
+<!-- USER HISTORY -->
+<div id="screen-user-history" class="screen hidden">
+<h1>KICKSPH</h1>
+<div id="user-history-list" style="width:100%; max-width:400px;"></div>
+<button class="btn-blue" onclick="nav('screen-shop')">Back</button>
+</div>
+
+<!-- NAVBAR -->
+<div id="navbar" class="navbar hidden">
+<div class="nav-item" onclick="nav('screen-shop')">🏠<span>Home</span></div>
+<div class="nav-item" onclick="nav('screen-cart'); renderCart();">🛒<span>Cart</span></div>
+<div class="nav-item" onclick="nav('screen-user-history'); renderUserHistory();">📜<span>History</span></div>
+<div class="nav-item" onclick="location.reload()">🚪<span>Logout</span></div>
+</div>
+
+<script>
+// STORAGE
+const getDB = (k,v) => JSON.parse(localStorage.getItem(k))||v;
+let users, items, orders, cart, feedback, adminKey;
+function syncAll(){
+  users=getDB('kphs_u',[]);
+  items=getDB('kphs_i',[{id:1,name:"Classic Kick",price:2500,img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400"}]);
+  orders=getDB('kphs_o',[]);
+  cart=getDB('kphs_c',[]);
+  feedback=getDB('kphs_f',[]);
+  adminKey=localStorage.getItem('kphs_ak')||'admin123';
+  renderItems('product-list',true);
+  renderItems('admin-product-list',false);
+}
+syncAll();
+function save(){
+  localStorage.setItem('kphs_u',JSON.stringify(users));
+  localStorage.setItem('kphs_i',JSON.stringify(items));
+  localStorage.setItem('kphs_o',JSON.stringify(orders));
+  localStorage.setItem('kphs_c',JSON.stringify(cart));
+  localStorage.setItem('kphs_f',JSON.stringify(feedback));
+  localStorage.setItem('kphs_ak',adminKey);
+}
+
+// STATE
+let currentUser=null,activeItem=null,currentRating=0;
+
+// NAV
+function nav(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  const target=document.getElementById(id);
+  if(target)target.classList.remove('hidden');
+  const userScreens=['screen-shop','screen-user-view','screen-user-feedback','screen-cart','screen-user-history'];
+  document.getElementById('navbar').classList.toggle('hidden',!userScreens.includes(id));
+}
+
+// LOGIN & REGISTER
+function handleLogin(){
+  const id=document.getElementById('login-id').value.trim();
+  const pw=document.getElementById('login-pass').value;
+  if(!/^\d{10}$/.test(id)){return alert("Please input the correct phone number.");}
+  const u=users.find(x=>x.id===id);
+  if(!u)return alert("Not found.");
+  if(u.pw==="")return alert("Account reset. Register again.");
+  if(u.pw===pw){currentUser=id; nav('screen-shop');}
+  else{alert("Wrong Password!");document.getElementById('login-pass').value="";}
+}
+function handleRegister(){
+  const id=document.getElementById('reg-id').value.trim();
+  const pw=document.getElementById('reg-pass').value;
+  if(!/^\d{10}$/.test(id)){return alert("Please input the correct phone number.");}
+  if(!id||!pw)return alert("Empty fields");
+  const u=users.find(x=>x.id===id);
+  if(u){if(u.pw===""){u.pw=pw; alert("Pass set!");} else alert("Taken.");}
+  else{users.push({id,pw});alert("Created!");}
+  save(); nav('screen-auth');
+}
+
+// ADMIN LOGIN
+function handleAdminLogin(){
+  if(document.getElementById('admin-key-input').value===adminKey)nav('screen-admin-dash');
+  else{alert("Wrong Key!");document.getElementById('admin-key-input').value="";}
+}
+
+// RENDER ITEMS
+function renderItems(divId,isUser){
+  const el=document.getElementById(divId);
+  if(!el)return;
+  el.innerHTML=items.map(i=>`<div class="card" onclick="${isUser?`openUserView(${i.id})`:`openEdit(${i.id})`}"><img src="${i.img}"><p>${i.name}<br>₱${i.price}</p></div>`).join('');
+}
+
+// USER VIEW
+function openUserView(id){
+  activeItem=items.find(x=>x.id===id);
+  document.getElementById('view-name').innerText=activeItem.name;
+  document.getElementById('view-price').innerText="₱"+activeItem.price;
+  document.getElementById('view-img').src=activeItem.img;
+  const revs=feedback.filter(f=>f.itemName===activeItem.name);
+  document.getElementById('view-reviews').innerHTML=revs.map(r=>`<div class="list-item" style="flex-direction:column; align-items:flex-start;"><b>${r.user} (${r.stars}★)</b><span>${r.msg}</span></div>`).join('')||"No reviews.";
+  const hasBought=orders.some(o=>o.user===currentUser&&o.item===activeItem.name);
+  document.getElementById('review-access-area').innerHTML=hasBought?`<button style="background:var(--accent); color:black;" onclick="document.getElementById('verified-item-name').innerText=activeItem.name; nav('screen-user-feedback')">Review This Shoe</button>`:`<p style="font-size:11px; color:#94a3b8; text-align:center;">Buy this to review.</p>`;
+  nav('screen-user-view');
+}
+
+// FEEDBACK
+function setRate(n){currentRating=n;document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('active',i<n));}
+function submitFeedback(){
+  if(currentRating===0)return alert("Select stars!");
+  if(confirm("Submit review?")){feedback.push({id:Date.now(),user:currentUser,itemName:activeItem.name,stars:currentRating,msg:document.getElementById('comment').value});save();nav('screen-shop');}
+}
+
+// CART
+function addToCart(){cart.push({...activeItem,user:currentUser,cid:Date.now()});save();alert("Added!");}
+function renderCart(){
+  const myCart=cart.filter(x=>x.user===currentUser);
+  let total=0;
+  document.getElementById('cart-items').innerHTML=myCart.map(c=>{total+=parseInt(c.price);return`<div class="list-item"><b>${c.name}</b> ₱${c.price} <button class="btn-red" style="width:40px" onclick="delCart(${c.cid})">X</button></div>`;}).join('')||"Empty";
+  document.getElementById('cart-total').innerText="Total: ₱"+total;
+}
+function delCart(id){if(confirm("Remove?")){cart=cart.filter(x=>x.cid!==id);save();renderCart();}}
+
+// ORDER
+function promptOrder(){
+  const addr=prompt("Shipping Address:");
+  if(!addr)return;
+  const pay=document.getElementById('pay-method').value;
+  if(confirm(`Confirm Order via ${pay}?`)){
+    orders.push({id:Date.now(),user:currentUser,item:activeItem.name,price:activeItem.price,addr,pay,date:new Date().toLocaleDateString()});
+    save(); nav('screen-user-history'); renderUserHistory();
+  }
+}
+function promptCheckout(){
+  const addr=prompt("Shipping Address:");
+  if(!addr)return;
+  const pay=document.getElementById('cart-pay-method').value;
+  if(confirm(`Checkout via ${pay}?`)){
+    cart.filter(x=>x.user===currentUser).forEach(i=>orders.push({id:Date.now()+Math.random(),user:currentUser,item:i.name,price:i.price,addr,pay,date:new Date().toLocaleDateString()}));
+    cart=cart.filter(x=>x.user!==currentUser);
+    save(); nav('screen-user-history'); renderUserHistory();
+  }
+}
+function renderUserHistory(){
+  document.getElementById('user-history-list').innerHTML=orders.filter(o=>o.user===currentUser).map(o=>`<div class="list-item" style="flex-direction:column; align-items:flex-start;"><b>${o.item} - ₱${o.price}</b><small style="color:var(--accent);">${o.pay} | ${o.date}</small><small style="color:#94a3b8;">Ship to: ${o.addr}</small></div>`).join('')||"No History";
+}
+
+// ADMIN TOOLS
+function changeAdminKey(){
+  const newK=document.getElementById('new-admin-key').value;
+  if(newK&&confirm("Change Admin Key?")){adminKey=newK;save();alert("Key Updated!");nav('screen-admin-dash');}
+}
+function fullSystemReset(){
+  if(confirm("FATAL ACTION: Reset whole shop? This wipes everything!")){
+    if(confirm("LAST WARNING: Are you absolutely sure?")){localStorage.clear();alert("System wiped. Returning to Start.");location.reload();}
+  }
+}
+
+// ADMIN PRODUCT EDIT
+function openEdit(id){
+  activeItem=items.find(x=>x.id===id);
+  document.getElementById('edit-name').value=activeItem.name;
+  document.getElementById('edit-price').value=activeItem.price;
+  document.getElementById('edit-img-preview').src=activeItem.img;
+  nav('screen-admin-edit');
+}
+function saveEdit(){if(confirm("Save?")){const idx=items.findIndex(x=>x.id===activeItem.id);items[idx].name=document.getElementById('edit-name').value;items[idx].price=document.getElementById('edit-price').value;save();syncAll();nav('screen-admin-browse');}}
+function deleteProduct(){if(confirm("Delete?")){items=items.filter(x=>x.id!==activeItem.id);save();syncAll();nav('screen-admin-browse');}}
+function addNewProduct(){
+  const n=document.getElementById('new-name').value,p=document.getElementById('new-price').value,img=document.getElementById('new-img').value;
+  if(n&&p&&confirm(`Add ${n}?`)){items.push({id:Date.now(),name:n,price:p,img:img||"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400"});save();syncAll();nav('screen-admin-dash');}
+}
+
+// ADMIN ORDERS
+function renderAdminOrders(){
+  document.getElementById('receipt-list').innerHTML=orders.map(o=>`<div class="list-item" style="flex-direction:column; align-items:flex-start;"><div><b>User: ${o.user}</b> - ${o.item}</div><small style="color:var(--accent);">₱${o.price} via ${o.pay}</small><small style="color:#f8fafc; background:#1e293b; padding:2px 5px; border-radius:4px; margin-top:5px;">Deliver to: ${o.addr}</small><button class="btn-red" style="padding:4px; margin-top:8px;" onclick="delOrder(${o.id})">Clear Order</button></div>`).join('')||"No orders";
+}
+function delOrder(id){if(confirm("Clear?")){orders=orders.filter(o=>o.id!==id);save();renderAdminOrders();}}
+
+// ADMIN FEEDBACK
+function loadFeedback(){document.getElementById('feedback-list').innerHTML=feedback.map(f=>`<div class="list-item"><div><b>${f.itemName}</b><br><small>${f.user}: ${f.msg}</small></div><button class="btn-red" style="width:40px" onclick="delFeed(${f.id})">X</button></div>`).join('')||"No reviews.";}
+function delFeed(id){if(confirm("Delete?")){feedback=feedback.filter(f=>f.id!==id);save();loadFeedback();}}
+
+// ADMIN USERS
+function loadUsers(){document.getElementById('user-list').innerHTML=users.map(u=>`<div class="list-item"><span>${u.id}</span> <button class="btn-blue" style="width:80px" onclick="resetUser('${u.id}')">Reset</button><button class="btn-red" style="width:40px" onclick="delUser('${u.id}')">X</button></div>`).join('')||"No users";}
+function delUser(id){if(confirm("Delete?")){users=users.filter(u=>u.id!==id);save();loadUsers();}}
+function resetUser(id){if(confirm("Reset?")){const u=users.find(x=>x.id===id);if(u){u.pw="";save();loadUsers();alert("Reset!");}}}
+</script>
+
+</body>
+</html>
